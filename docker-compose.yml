@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  audio-checker-bot:
+    build: .
+    container_name: audio-checker-bot
+    restart: unless-stopped
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - GOOGLE_SERVICE_ACCOUNT_FILE=/app/credentials/service_account.json
+      - TEMP_DOWNLOAD_PATH=/tmp/audio_checker
+      - SILENCE_THRESHOLD_DB=${SILENCE_THRESHOLD_DB:--40}
+      - MAX_SILENCE_PERCENTAGE=${MAX_SILENCE_PERCENTAGE:-20}
+      - MIN_VALID_SAMPLE_RATE=${MIN_VALID_SAMPLE_RATE:-8000}
+      - WORKER_COUNT=${WORKER_COUNT:-0}
+      - PROGRESS_UPDATE_INTERVAL=${PROGRESS_UPDATE_INTERVAL:-10}
+    volumes:
+      - ./credentials:/app/credentials:ro
+      - audio_cache:/tmp/audio_checker
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 8G
+        reservations:
+          cpus: '2'
+          memory: 4G
+
+volumes:
+  audio_cache:
