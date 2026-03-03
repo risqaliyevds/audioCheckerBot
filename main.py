@@ -3,9 +3,11 @@
 import asyncio
 import logging
 import sys
+import warnings
 from pathlib import Path
 
-from telegram.ext import Application
+from telegram import Update
+from telegram.ext import Application, ContextTypes
 
 from config import config
 from bot.handlers import setup_handlers, job_queue
@@ -23,7 +25,17 @@ logging.basicConfig(
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
+# Suppress repetitive librosa/soundfile warnings that flood the logs
+# (PySoundFile fallback to audioread for MP3/M4A/AAC — expected behavior)
+warnings.filterwarnings("ignore", message="PySoundFile failed.*", category=UserWarning)
+warnings.filterwarnings("ignore", message="librosa.core.audio.__audioread_load", category=FutureWarning)
+
 logger = logging.getLogger(__name__)
+
+
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    """Handle errors in the telegram bot polling/dispatch."""
+    logger.error(f"Telegram error: {context.error}", exc_info=False)
 
 
 async def post_init(application: Application):
@@ -65,6 +77,9 @@ def main():
 
     # Setup handlers
     setup_handlers(application)
+
+    # Register error handler to prevent noisy unhandled exception logs
+    application.add_error_handler(error_handler)
 
     # Run
     logger.info("Starting Audio Checker Bot...")

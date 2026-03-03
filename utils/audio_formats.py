@@ -25,8 +25,12 @@ MIME_TYPES = {
 
 
 def get_audio_extension(filename: str) -> str:
-    """Extract lowercase file extension."""
-    return Path(filename).suffix.lower()
+    """Extract lowercase file extension.
+
+    Strips whitespace from the filename before extracting the extension,
+    since Google Drive filenames may contain trailing spaces.
+    """
+    return Path(filename.strip()).suffix.lower()
 
 
 def is_audio_file(filename: str) -> bool:

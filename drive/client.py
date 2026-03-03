@@ -85,18 +85,25 @@ class DriveClient:
             ).execute()
 
             for file in response.get("files", []):
-                file_path = f"{path_prefix}/{file['name']}" if path_prefix else file["name"]
+                # Strip whitespace from filename (Google Drive may have trailing spaces)
+                clean_name = file["name"].strip()
+                file_path = f"{path_prefix}/{clean_name}" if path_prefix else clean_name
 
                 if file["mimeType"] == "application/vnd.google-apps.folder":
                     # Recursively process subfolders
                     yield from self.list_audio_files(file["id"], file_path)
-                elif is_audio_file(file["name"]):
+                elif is_audio_file(clean_name):
                     yield DriveFile(
                         id=file["id"],
-                        name=file["name"],
+                        name=clean_name,
                         mime_type=file["mimeType"],
                         size=int(file.get("size", 0)),
                         path=file_path
+                    )
+                else:
+                    logger.warning(
+                        f"Skipping non-audio file: '{file['name']}' "
+                        f"(mimeType={file['mimeType']})"
                     )
 
             page_token = response.get("nextPageToken")

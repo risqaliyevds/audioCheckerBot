@@ -48,7 +48,7 @@ class AudioMetadata:
 def extract_metadata(file_path: Path, relative_path: str = "") -> AudioMetadata:
     """Extract metadata from audio file."""
     try:
-        # Get basic info using soundfile (faster)
+        # Get basic info using soundfile (faster, but only supports WAV/FLAC/OGG)
         info = sf.info(str(file_path))
 
         return AudioMetadata(
@@ -62,7 +62,8 @@ def extract_metadata(file_path: Path, relative_path: str = "") -> AudioMetadata:
             format=info.format,
         )
     except Exception as e:
-        logger.error(f"Failed to extract metadata from {file_path}: {e}")
+        # Expected for MP3/M4A/AAC — soundfile (libsndfile) doesn't support them
+        logger.debug(f"soundfile metadata failed for {file_path.name}, using librosa fallback: {e}")
         # Try with librosa as fallback
         try:
             y, sr = librosa.load(str(file_path), sr=None, mono=False)
